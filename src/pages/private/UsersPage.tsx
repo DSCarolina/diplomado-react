@@ -4,6 +4,8 @@ import {
   UserFilter,
   UserHeader,
   UserTabla,
+  UserUpdateDialog,
+  UserPasswordDialog,
   type UserActionState,
 } from '../../components';
 import { useEffect, useState } from 'react';
@@ -27,6 +29,8 @@ export const UsersPage = () => {
   });
   const [sortModel, setSortModel] = useState<GridSortModel>([]);
   const [openDialog, setOpenDialog] = useState(false);
+  const [openDialogUpdate, setOpenDialogUpdate] = useState(false);
+  const [openDialogPassword, setOpenDialogPassword] = useState(false);
   const [user, setUser] = useState<UserType | null>(null);
 
   useEffect(() => {
@@ -64,9 +68,25 @@ export const UsersPage = () => {
     setOpenDialog(false);
     setUser(null);
   };
+  
+  const handleCloseDialogUpdate = () => {
+    setOpenDialogUpdate(false);
+    setUser(null);
+  };
+
+    const handleCloseDialogPassword = () => {
+    setOpenDialogPassword(false);
+    setUser(null);
+  };
 
   const handleOpenEditDialog = (user: UserType) => {
-    setOpenDialog(true);
+    setOpenDialogUpdate(true);
+    console.log('user', user);
+    setUser(user);
+  };
+
+  const handleOpenChangePasswordDialog = (user: UserType) => {
+    setOpenDialogPassword(true);
     console.log('user', user);
     setUser(user);
   };
@@ -82,16 +102,51 @@ export const UsersPage = () => {
     };
     console.log('rawData', rawData);
     try {
-      schemaUser.parse(rawData);
       if (user?.id) {
-        await axios.put(`/users/${user.id}`, rawData);
+        await axios.put(`/users/${user.id}`, {
+          username: rawData.username
+        });
         showAlert('Usuario editado', 'success');
+        handleCloseDialogUpdate();
       } else {
-        await axios.post('/users', rawData);
+        schemaUser.parse(rawData);
+        await axios.post('/users', {
+        username: rawData.username,
+        password: rawData.password,
+      });
         showAlert('Usuario creado', 'success');
+        handleCloseDialog();
       }
       listUserApi();
-      handleCloseDialog();
+      return;
+    } catch (error) {
+      const err = hanleZodError<UserFormValues>(error, rawData);
+      showAlert(err.message, 'error');
+      return err;
+    }
+  };
+
+  const handleChangePassword = async (
+    _: UserActionState | undefined,
+    formdata: FormData,
+    name: string
+  ) => {
+    const rawData = {
+      username: name,
+      password: formdata.get('password') as string,
+      confirmPassword: formdata.get('confirmPassword') as string,
+    };
+    console.log('rawData password', rawData);
+    try {
+      schemaUser.parse(rawData);
+      if (user?.id) {
+        await axios.patch(`/users/changepass/${user.id}`, {
+          password: rawData.password
+        });
+        showAlert('Contraseña actualizada', 'success');
+        handleCloseDialogPassword();
+      }
+      listUserApi();
       return;
     } catch (error) {
       const err = hanleZodError<UserFormValues>(error, rawData);
@@ -151,6 +206,7 @@ export const UsersPage = () => {
         handleDelete={handleDelete}
         handleStatus={handleStatus}
         handleOpenEditDialog={handleOpenEditDialog}
+        handleOpenChangePasswordDialog={handleOpenChangePasswordDialog}
       />
 
       {/* Dialog */}
@@ -159,6 +215,21 @@ export const UsersPage = () => {
         user={user}
         onClose={handleCloseDialog}
         handleCreateEdit={handleCreateEdit}
+      />
+      {/* DialogUpdate */}
+      <UserUpdateDialog
+        open={openDialogUpdate}
+        user={user}
+        onClose={handleCloseDialogUpdate}
+        handleCreateEdit={handleCreateEdit}
+      />
+
+      {/* DialogPassword */}
+      <UserPasswordDialog
+        open={openDialogPassword}
+        user={user}
+        onClose={handleCloseDialogPassword}
+        handleChangePassword={handleChangePassword}
       />
     </Box>
   );

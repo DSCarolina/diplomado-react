@@ -8,9 +8,10 @@ import type { UserType } from './type';
 import { Box, Chip, IconButton, Stack, Tooltip } from '@mui/material';
 import {
   Edit as EditIcon,
-  Undo as UndoIcon,
-  Done as DoneIcon,
+  PersonOff as PersonOffIcon,
+  Person as PersonIcon,
   Delete as DeleteIcon,
+  Password as PasswordIcon,
 } from '@mui/icons-material';
 import type { GridSortModel } from '@mui/x-data-grid';
 
@@ -24,6 +25,7 @@ interface Props {
   handleDelete: (id: number) => void;
   handleStatus: (id: number, status: string) => void;
   handleOpenEditDialog: (user: UserType) => void;
+  handleOpenChangePasswordDialog: (user: UserType, name: string) => void;
 }
 
 export const UserTabla = ({
@@ -35,7 +37,8 @@ export const UserTabla = ({
   sortModel,
   handleDelete,
   handleStatus: handlestatus,
-  handleOpenEditDialog
+  handleOpenEditDialog,
+  handleOpenChangePasswordDialog,
 }: Props) => {
   const columns: GridColDef[] = [
     { field: 'id', headerName: 'ID', width: 90 },
@@ -69,6 +72,20 @@ export const UserTabla = ({
 
           <Tooltip
             title={
+              'cambiar password'
+            }
+          >
+            <IconButton
+              size="small"
+              color={ 'primary' }
+              onClick={() => handleOpenChangePasswordDialog(params.row, params.row.username)}
+            >
+              <PasswordIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+
+          <Tooltip
+            title={
               params.row.status === 'active' ? 'Desactivar Usuario' : 'Activar Usuario'
             }
           >
@@ -78,9 +95,9 @@ export const UserTabla = ({
               onClick={() => handlestatus(params.row.id, params.row.status === 'active'? 'inactive' : 'active')}
             >
               {params.row.status === 'active' ? (
-                <UndoIcon fontSize="small" />
+                <PersonOffIcon fontSize="small" />
               ) : (
-                <DoneIcon fontSize="small" />
+                <PersonIcon fontSize="small" />
               )}
             </IconButton>
           </Tooltip>
